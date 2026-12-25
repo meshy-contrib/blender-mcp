@@ -18,7 +18,7 @@ plus `tool_count` — prefer it over any static list.
 | `blender_render` | `screenshot_viewport`, `render_preview`, `render_multi_angle`, `render_turntable` | Headless unless live session |
 | `blender_export` | `export_scene_format`, `batch_export_objects`, `export_for_unity/unreal/vrchat` | GLB/GLTF/FBX/OBJ/USD/VRM |
 | `blender_script_execute` | inline `bpy` | Headless executor with timeout |
-| `blender_ai_generate` | `ai_generate_mesh`, Rodin/Tripo/Hunyuan hooks | Needs LLM/API keys |
+| `blender_ai_generate` | `ai_generate_mesh`, Rodin/Tripo/Hunyuan/Meshy hooks | Needs LLM/API keys |
 | `agentic_blender_workflow` | `workflow_prompt` | Multi-step natural-language builds (ctx.sample + Ollama fallback) |
 | `intelligent_3d_processing` | batch pipelines | Decimation, cleanup, batch ops |
 | `manage_object_repo` | `save`, `load`, `search`, `list_objects` | Local asset repository |

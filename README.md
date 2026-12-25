@@ -83,7 +83,7 @@ Install [Blender](https://www.blender.org/download/) separately; it is never bun
 |-----------|-----------|-------|
 | **Hands-in** | Natural-language scene prompts | Agent instructions; `blender_ai_*` script generation |
 | **Hands-in** | `.blend`, image refs, mesh files | Webapp upload or tool params |
-| **Hands-in** | Rodin / Tripo / Hunyuan mesh URLs | `blender_ai_generate` and related tools |
+| **Hands-in** | Rodin / Tripo / Hunyuan / Meshy mesh URLs | `blender_ai_generate` and related tools |
 | **Hands-in** | Inline `bpy` scripts | `blender_script_execute`, handler-backed tools |
 | **Hands-out** | `.glb`, `.gltf`, `.fbx`, `.obj`, `.usd` | `blender_export` - **headless** |
 | **Hands-out** | `.vrm`, VRChat-ready avatars | Export + validation pipeline - **headless** |
@@ -108,7 +108,7 @@ Install [Blender](https://www.blender.org/download/) separately; it is never bun
 - **Natural-language 3D creation** - scenes, meshes, materials, lighting, animation
 - **Live GUI bridge** - watch the agent build in Blender while you chat
 - **48+ MCP tools** - mesh edit, sculpt, geonodes, compositor, VSE, export (GLB, VRM, VRChat, Unity)
-- **Generative AI hooks** - Rodin/Tripo/Hunyuan mesh generation and vision refine
+- **Generative AI hooks** - Rodin/Tripo/Hunyuan/Meshy mesh generation and vision refine
 - **Webapp dashboard** - scene explorer, agent lab, materials, mesh/splat pipeline
 - **Fleet-ready** - FastMCP 3.2, `.mcpb` packaging, Prometheus metrics, optional Docker
 

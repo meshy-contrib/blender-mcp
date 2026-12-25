@@ -1,6 +1,9 @@
 ## [Unreleased]
 
 ### Added
+- **Meshy backend for `blender_ai_generate`** (`backend="meshy"`, `MESHY_API_KEY`): text-to-3D, or
+  image-to-3D when `image_path` is given, with Meshy's `latest` model; downloads a textured GLB and
+  imports it.
 - **Three working skills**, served to any MCP client as `skill://<name>/SKILL.md` and shown on the
   Skills page: `blender-expert`, `autonomous-modeling`, `pipeline-automation`. The old texts mostly
   showed calls that do not exist. `tests/test_skills.py` now checks every call against the real tools.

@@ -35,6 +35,7 @@ def _register_ai_generate_tools() -> None:
         - tripo: TRIPO_API_KEY
         - rodin: RODIN_API_KEY or HYPER3D_API_KEY
         - hunyuan: HUNYUAN3D_API_KEY (+ optional HUNYUAN3D_API_URL)
+        - meshy: MESHY_API_KEY
 
         Operations:
         - generate: text/image-to-3D, poll, download, import
@@ -59,7 +60,7 @@ def _register_ai_generate_tools() -> None:
                     "message": (
                         f"{len(configured)} backend(s) configured"
                         if configured
-                        else "No AI backends configured. Set TRIPO_API_KEY, RODIN_API_KEY, or HUNYUAN3D_API_KEY."
+                        else "No AI backends configured. Set TRIPO_API_KEY, RODIN_API_KEY, HUNYUAN3D_API_KEY, or MESHY_API_KEY."
                     ),
                 }
 

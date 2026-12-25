@@ -49,7 +49,7 @@ const content: Record<TabKey, { title: string; sections: { heading: string; line
           "blender_mesh: extrude, inset, bevel_modifier, subdivide, triangulate, join, separate",
           "blender_sculpt — sculpt mode, brushes, dynotopo, remesh",
           "blender_geonodes — procedural geometry",
-          "blender_ai_generate — Tripo/Rodin/Hunyuan mesh import",
+          "blender_ai_generate — Tripo/Rodin/Hunyuan/Meshy mesh import",
           "blender_vision_refine — review_bundle for agent feedback",
           "blender_jobs — async script queue",
           "blender_validation, blender_batch — geometry audit and folder batch ops",

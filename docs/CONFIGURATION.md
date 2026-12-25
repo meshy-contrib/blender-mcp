@@ -34,7 +34,9 @@ Environment variables and Claude Desktop config for blender-mcp.
 | `PYTHONUNBUFFERED` | - | Set to `1` in Claude Desktop config |
 
 AI mesh backends (optional): see `src/blender_mcp/utils/ai_mesh_backends.py` for
-provider-specific keys (`RODIN_*`, `TRIPO_*`, etc.).
+provider-specific keys (`RODIN_*`, `TRIPO_*`, etc.). For Meshy set `MESHY_API_KEY`
+(get one at https://www.meshy.ai/developers/api-keys) and pass `backend="meshy"`: text-to-3D, or image-to-3D
+when `image_path` is given, using Meshy's `latest` model; the result is a textured GLB.
 
 ## Setting Variables in Claude Desktop
 

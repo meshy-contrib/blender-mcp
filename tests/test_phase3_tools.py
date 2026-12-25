@@ -13,7 +13,7 @@ class TestAiMeshBackends:
 
         rows = list_backends()
         names = {r["backend"] for r in rows}
-        assert names == {"rodin", "tripo", "hunyuan"}
+        assert names == {"rodin", "tripo", "hunyuan", "meshy"}
         assert all("configured" in r and "env_vars" in r for r in rows)
 
 
@@ -38,6 +38,7 @@ class TestPhase3ToolRegistration:
         text = result.content[0].text
         assert "tripo" in text
         assert "rodin" in text
+        assert "meshy" in text
 
     @pytest.mark.asyncio
     async def test_blender_geonodes_list_node_types(self):

@@ -368,7 +368,7 @@ export default function AgentToolsPage() {
           <>
             <h2 className="font-semibold">AI mesh generation</h2>
             <p className="text-sm text-muted-foreground">
-              Requires TRIPO_API_KEY, RODIN_API_KEY, or HUNYUAN3D_API_KEY in server environment.
+              Requires TRIPO_API_KEY, RODIN_API_KEY, HUNYUAN3D_API_KEY, or MESHY_API_KEY in server environment.
             </p>
             <textarea
               className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm min-h-[80px]"
@@ -383,6 +383,7 @@ export default function AgentToolsPage() {
               <option value="tripo">tripo</option>
               <option value="rodin">rodin</option>
               <option value="hunyuan">hunyuan</option>
+              <option value="meshy">meshy</option>
             </select>
             <div className="flex flex-wrap gap-2">
               <button

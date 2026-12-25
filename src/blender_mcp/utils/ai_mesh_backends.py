@@ -1,8 +1,9 @@
-"""AI mesh generation backends (Rodin, Tripo, Hunyuan)."""
+"""AI mesh generation backends (Rodin, Tripo, Hunyuan, Meshy)."""
 
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import os
 import tempfile
@@ -13,18 +14,24 @@ from typing import Any
 
 import httpx
 
+from blender_mcp import __version__
+
 logger = logging.getLogger(__name__)
 
 RODIN_ENDPOINT = "https://api.hyper3d.com/api/v2/rodin"
 RODIN_STATUS_ENDPOINT = "https://api.hyper3d.com/api/v2/status"
 RODIN_DOWNLOAD_ENDPOINT = "https://api.hyper3d.com/api/v2/download"
 TRIPO_BASE = "https://openapi.tripo3d.ai/v3"  # the v2 /openapi/task API is the old one
+MESHY_BASE = "https://api.meshy.ai/openapi/v2"
+MESHY_USER_AGENT = f"blender-mcp/{__version__}"
+_MESHY_IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 
 
 class MeshBackend(StrEnum):
     RODIN = "rodin"
     TRIPO = "tripo"
     HUNYUAN = "hunyuan"
+    MESHY = "meshy"
 
 
 @dataclass
@@ -43,6 +50,7 @@ def _api_key(backend: MeshBackend) -> str | None:
         MeshBackend.RODIN: ("RODIN_API_KEY", "HYPER3D_API_KEY"),
         MeshBackend.TRIPO: ("TRIPO_API_KEY",),
         MeshBackend.HUNYUAN: ("HUNYUAN3D_API_KEY", "HUNYUAN_API_KEY"),
+        MeshBackend.MESHY: ("MESHY_API_KEY",),
     }
     for name in env_map.get(backend, ()):
         value = os.getenv(name, "").strip()
@@ -68,6 +76,7 @@ def list_backends() -> list[dict[str, Any]]:
                     MeshBackend.RODIN: ["RODIN_API_KEY", "HYPER3D_API_KEY"],
                     MeshBackend.TRIPO: ["TRIPO_API_KEY"],
                     MeshBackend.HUNYUAN: ["HUNYUAN3D_API_KEY", "HUNYUAN_API_KEY"],
+                    MeshBackend.MESHY: ["MESHY_API_KEY"],
                 }[backend],
             }
         )
@@ -98,6 +107,8 @@ async def submit_generation(
         job = await _submit_rodin(api_key, prompt, image_path, output_format)
     elif backend_enum == MeshBackend.TRIPO:
         job = await _submit_tripo(api_key, prompt, output_format)
+    elif backend_enum == MeshBackend.MESHY:
+        job = await _submit_meshy(api_key, prompt, image_path)
     else:
         job = await _submit_hunyuan(api_key, prompt, image_path, output_format)
 
@@ -204,6 +215,46 @@ async def _submit_hunyuan(
     )
 
 
+def _meshy_headers(api_key: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {api_key}", "User-Agent": MESHY_USER_AGENT}
+
+
+def _meshy_payload(response: httpx.Response) -> dict[str, Any]:
+    if response.status_code >= 400:
+        raise RuntimeError(f"Meshy API error {response.status_code}: {response.text}")
+    payload: dict[str, Any] = response.json()
+    return payload
+
+
+async def _submit_meshy(api_key: str, prompt: str, image_path: str | None) -> GenerationJob:
+    """Meshy text-to-3D, or image-to-3D when an image is given; textured GLB."""
+    body: dict[str, Any] = {"ai_model": "latest", "texture_model": "meshy-7", "target_formats": ["glb"]}
+    if image_path:
+        path = Path(image_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"Image not found: {image_path}")
+        mime = _MESHY_IMAGE_TYPES.get(path.suffix.lower())
+        if not mime:
+            raise ValueError(f"Meshy accepts JPG, PNG or WebP images, got: {path.name}")
+        endpoint = "image-to-3d"
+        body["image_url"] = f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
+        if prompt.strip():
+            body["texture_prompt"] = prompt.strip()[:800]
+    else:
+        endpoint = "text-to-3d"
+        body["prompt"] = prompt.strip()[:800]
+
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        response = await client.post(f"{MESHY_BASE}/{endpoint}", headers=_meshy_headers(api_key), json=body)
+        payload = _meshy_payload(response)
+
+    task_id = payload.get("id")
+    if not task_id:
+        raise RuntimeError(f"Meshy response missing task id: {payload}")
+
+    return GenerationJob(backend=MeshBackend.MESHY, job_id=str(task_id), raw=payload)
+
+
 async def _poll_until_ready(
     job: GenerationJob,
     api_key: str,
@@ -217,8 +268,10 @@ async def _poll_until_ready(
             if not job.local_path:
                 job.local_path = await _download_result(job, api_key)
             return job
-        if job.status in {"failed", "error", "cancelled", "banned", "expired"}:
-            raise RuntimeError(f"Generation failed ({job.backend}): status={job.status}")
+        if job.status in {"failed", "error", "cancelled", "canceled", "banned", "expired"}:
+            reason = ((job.raw or {}).get("task_error") or {}).get("message")
+            detail = f" ({reason})" if reason else ""
+            raise RuntimeError(f"Generation failed ({job.backend}): status={job.status}{detail}")
         await asyncio.sleep(interval)
         elapsed += interval
 
@@ -257,6 +310,17 @@ async def _refresh_status(job: GenerationJob, api_key: str) -> GenerationJob:
         job.raw = payload
         return job
 
+    if job.backend == MeshBackend.MESHY:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.get(f"{MESHY_BASE}/tasks/{job.job_id}", headers=_meshy_headers(api_key))
+            payload = _meshy_payload(response)
+        job.status = str(payload.get("status") or "processing").lower()
+        model_url = ((payload.get("output") or {}).get("model_urls") or {}).get("glb")
+        if model_url:
+            job.download_url = str(model_url)
+        job.raw = payload
+        return job
+
     if job.download_url:
         job.status = "completed"
     else:
@@ -289,7 +353,9 @@ async def _download_result(job: GenerationJob, api_key: str) -> str:
         raise RuntimeError(f"No download URL for job {job.job_id} ({job.backend})")
 
     async with httpx.AsyncClient(timeout=300.0, follow_redirects=True) as client:
-        # Tripo hands out signed URLs: an extra Authorization header is not theirs to see
+        # Tripo and Meshy hand out signed URLs: an extra Authorization header is not theirs to see
+        if job.backend == MeshBackend.MESHY:
+            headers = {"User-Agent": MESHY_USER_AGENT}
         response = await client.get(job.download_url, headers=None if job.backend == MeshBackend.TRIPO else headers)
         response.raise_for_status()
         content = response.content
